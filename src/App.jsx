@@ -1,585 +1,417 @@
 import { useState, useEffect, useRef } from "react";
+// Change filename below to match your photo: profile.jpg / profile.jpeg / profile.png
 import profilePic from './assets/images/profile.jpeg';
 
 /* ═══════════════════════════════════════════
    GLOBAL STYLES
 ═══════════════════════════════════════════ */
 const G = `
-  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Bebas+Neue&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Share+Tech+Mono&display=swap');
 
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
   :root{
-    --bg:#060608;
-    --bg2:#0d0a0f;
-    --bg3:#130d16;
+    --bg:#020608;
+    --bg2:#0a060d;
+    --bg3:#100a14;
     --pink:#FF2D78;
-    --pink2:#e0245f;
-    --pink-soft:#ff6b9d;
-    --rose:#FFB3C6;
-    --rose-dim:rgba(255,179,198,0.12);
-    --white:#fff5f8;
-    --off:#d4c4ca;
-    --gray:#7a6070;
+    --pink2:#cc1f5e;
+    --pink-pale:rgba(255,45,120,0.08);
+    --white:#fff0f5;
+    --white2:#ffd6e5;
+    --gray:#7a5a68;
+    --gray2:#b08898;
     --border:rgba(255,45,120,0.18);
-    --border-w:rgba(255,245,248,0.08);
-    --pink-glow:rgba(255,45,120,0.25);
-    --rose-pale:rgba(255,179,198,0.06);
+    --border-w:rgba(255,240,245,0.1);
   }
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--white);font-family:'DM Mono',monospace;overflow-x:hidden;cursor:none;}
+  body{background:var(--bg);color:var(--white);font-family:'Exo 2',sans-serif;overflow-x:hidden;cursor:none;}
 
   /* CURSOR */
-  .c-dot{position:fixed;pointer-events:none;z-index:9999;width:8px;height:8px;background:var(--pink);border-radius:50%;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:transform 0.05s;}
-  .c-ring{position:fixed;pointer-events:none;z-index:9998;width:28px;height:28px;border:1px solid var(--rose);border-radius:50%;transform:translate(-50%,-50%);transition:left 0.1s ease,top 0.1s ease;}
+  .c-dot{position:fixed;pointer-events:none;z-index:9999;width:6px;height:6px;background:var(--pink);border-radius:50%;transform:translate(-50%,-50%);transition:transform 0.05s;mix-blend-mode:difference;}
+  .c-ring{position:fixed;pointer-events:none;z-index:9998;width:32px;height:32px;border:1px solid var(--white2);border-radius:50%;transform:translate(-50%,-50%);transition:left 0.12s ease,top 0.12s ease;}
 
   /* CANVAS */
-  #auto-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  #storm-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
 
-  /* ── NAV ── */
+  /* NAV */
   nav{
     position:fixed;top:0;left:0;right:0;z-index:200;
-    height:64px;padding:0 3rem;
+    height:68px;padding:0 3rem;
     display:flex;align-items:center;justify-content:space-between;
-    background:rgba(6,6,8,0.92);
-    backdrop-filter:blur(20px);
+    background:rgba(2,6,8,0.92);
+    backdrop-filter:blur(24px);
     border-bottom:1px solid var(--border);
   }
   nav::after{
     content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
-    background:linear-gradient(90deg,transparent,var(--pink),var(--rose),var(--pink),transparent);
-    animation:navGlow 5s ease-in-out infinite;
+    background:linear-gradient(90deg,transparent,var(--pink),var(--white),var(--pink),transparent);
+    animation:navPulse 4s ease-in-out infinite;
   }
-  @keyframes navGlow{0%,100%{opacity:0.3;}50%{opacity:1;}}
+  @keyframes navPulse{0%,100%{opacity:0.4;}50%{opacity:1;}}
   .nav-logo{
-    font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;font-style:italic;
-    letter-spacing:0.08em;
-    background:linear-gradient(90deg,var(--white),var(--rose),var(--pink));
+    font-family:'Orbitron',monospace;font-size:0.85rem;font-weight:900;
+    letter-spacing:0.15em;text-transform:uppercase;
+    background:linear-gradient(90deg,var(--white),var(--pink));
     -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   }
-  .nav-links{display:flex;gap:0.2rem;}
+  .nav-links{display:flex;gap:0.3rem;}
   .nav-btn{
-    font-family:'DM Mono',monospace;font-size:0.55rem;
-    letter-spacing:0.18em;text-transform:uppercase;
-    padding:0.45rem 1rem;background:transparent;
-    border:1px solid transparent;color:var(--gray);
-    cursor:none;transition:all 0.25s;
+    font-family:'Share Tech Mono',monospace;font-size:0.6rem;
+    letter-spacing:0.15em;text-transform:uppercase;
+    padding:0.5rem 1.2rem;background:transparent;
+    border:1px solid transparent;color:var(--gray2);
+    cursor:none;transition:all 0.2s;position:relative;overflow:hidden;
   }
-  .nav-btn:hover{border-color:var(--border);color:var(--rose);}
+  .nav-btn::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(255,45,120,0.1),rgba(255,240,245,0.05));
+    opacity:0;transition:opacity 0.2s;
+  }
+  .nav-btn:hover{border-color:var(--border-w);color:var(--white);}
   .nav-btn.active{border-color:var(--pink);color:var(--pink);background:rgba(255,45,120,0.06);}
+  .nav-btn:hover::before,.nav-btn.active::before{opacity:1;}
 
   /* PAGE */
-  .page{position:relative;z-index:1;}
+  .page{position:relative;z-index:1;min-height:calc(100vh - 68px);}
 
-  /* ══════════════════════════════════════════
-     HOME
-  ══════════════════════════════════════════ */
-  .home{
-    min-height:100vh;padding:64px 3rem 3rem;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .home-inner{
-    max-width:1180px;width:100%;
-    display:grid;grid-template-columns:340px 1fr;
-    gap:5rem;align-items:center;
-  }
+  /* HOME */
+  .home{min-height:100vh;padding:68px 3rem 3rem;display:flex;align-items:center;justify-content:center;}
+  .home-inner{max-width:1200px;width:100%;display:grid;grid-template-columns:380px 1fr;gap:5rem;align-items:center;}
 
   /* PROFILE */
-  .profile-wrap{position:relative;}
-  .avail-badge{
-    position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:6;
-    background:var(--bg);border:1px solid var(--pink);
-    padding:0.3rem 1.1rem;
-    font-family:'DM Mono',monospace;font-size:0.5rem;
-    letter-spacing:0.18em;text-transform:uppercase;
-    color:var(--pink);display:flex;align-items:center;gap:0.5rem;
-    box-shadow:0 0 20px var(--pink-glow);white-space:nowrap;
-  }
-  .avail-dot{width:5px;height:5px;border-radius:50%;background:#ff2d78;box-shadow:0 0 8px var(--pink);animation:blink 2s ease-in-out infinite;}
+  .profile-wrap{position:relative;flex-shrink:0;}
   .profile-frame{
-    width:100%;height:480px;position:relative;
-    overflow:hidden;background:var(--bg2);
-    border:1px solid var(--border);
+    width:100%;height:500px;position:relative;
+    border:1px solid var(--border);overflow:hidden;background:var(--bg2);
     transition:border-color 0.4s,box-shadow 0.4s;
-    clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px));
   }
-  .profile-frame:hover{
-    border-color:var(--pink);
-    box-shadow:0 0 50px var(--pink-glow),0 0 100px rgba(255,45,120,0.08);
-  }
-  .profile-frame::before{
-    content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
-    background:linear-gradient(to top,rgba(6,6,8,0.9) 0%,rgba(6,6,8,0.3) 40%,transparent 70%);
-    transition:opacity 0.4s;
-  }
-  .profile-frame::after{
-    content:'';position:absolute;top:0;left:0;right:0;height:2px;z-index:3;
-    background:linear-gradient(90deg,transparent,var(--pink),var(--rose),var(--pink),transparent);
-    opacity:0;transition:opacity 0.4s;
-  }
-  .profile-frame:hover::after{opacity:1;}
+  .profile-frame::before,.profile-frame::after{content:'';position:absolute;z-index:2;pointer-events:none;transition:opacity 0.4s;opacity:0;}
+  .profile-frame::before{inset:0;background:linear-gradient(135deg,rgba(255,45,120,0.12) 0%,transparent 50%,rgba(255,240,245,0.06) 100%);}
+  .profile-frame::after{top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--pink),var(--white),var(--pink));box-shadow:0 0 20px var(--pink);}
+  .profile-frame:hover{border-color:var(--pink);box-shadow:0 0 40px rgba(255,45,120,0.3),0 0 100px rgba(255,45,120,0.1),inset 0 0 40px rgba(255,45,120,0.03);}
+  .profile-frame:hover::before,.profile-frame:hover::after{opacity:1;}
   .p-img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;}
+  .p-overlay{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(to top,rgba(2,6,8,0.88) 0%,transparent 45%);}
   .p-empty{
-    width:100%;height:100%;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
-    background:radial-gradient(ellipse at center,rgba(255,45,120,0.07) 0%,transparent 70%);
-    cursor:pointer;
+    width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
+    cursor:pointer;background:radial-gradient(ellipse at center,rgba(255,45,120,0.07) 0%,transparent 70%);
   }
-  .p-empty span{font-size:0.52rem;letter-spacing:0.12em;color:var(--pink);opacity:0.7;text-align:center;padding:0 1.5rem;}
-  .p-name-overlay{position:absolute;bottom:0;left:0;right:0;z-index:4;padding:1.8rem 1.5rem;}
-  .p-name{
-    font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:700;
-    letter-spacing:0.05em;color:var(--white);line-height:1.1;margin-bottom:0.3rem;
+  .p-empty span{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.1em;color:var(--pink);opacity:0.7;text-align:center;padding:0 1.5rem;}
+  .p-name-overlay{position:absolute;bottom:0;left:0;right:0;z-index:4;padding:1.5rem;}
+  .p-name{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--white);line-height:1.3;margin-bottom:0.3rem;}
+  .p-role{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--pink);}
+  .corner-bl,.corner-tr{position:absolute;width:20px;height:20px;z-index:5;border-color:var(--white2);border-style:solid;}
+  .corner-tr{top:8px;right:8px;border-width:2px 2px 0 0;}
+  .corner-bl{bottom:8px;left:8px;border-width:0 0 2px 2px;}
+  .avail-badge{
+    position:absolute;top:-12px;right:16px;z-index:6;
+    background:var(--bg);border:1px solid var(--pink);
+    padding:0.3rem 0.9rem;font-family:'Share Tech Mono',monospace;font-size:0.55rem;
+    letter-spacing:0.15em;text-transform:uppercase;
+    color:var(--pink);display:flex;align-items:center;gap:0.5rem;
+    box-shadow:0 0 16px rgba(255,45,120,0.35);
   }
-  .p-role{font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--pink-soft);}
-  .corner-cut{
-    position:absolute;bottom:8px;right:8px;z-index:5;
-    width:0;height:0;
-    border-style:solid;border-width:0 0 24px 24px;
-    border-color:transparent transparent var(--pink) transparent;
-    opacity:0.6;
-  }
+  .avail-dot{width:6px;height:6px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;animation:blink 1.8s ease-in-out infinite;}
 
   /* HERO TEXT */
   .h-eyebrow{
-    font-family:'DM Mono',monospace;font-size:0.55rem;
-    letter-spacing:0.28em;text-transform:uppercase;
+    font-family:'Share Tech Mono',monospace;font-size:0.62rem;
+    letter-spacing:0.25em;text-transform:uppercase;
     color:var(--pink);margin-bottom:1.5rem;
     display:flex;align-items:center;gap:1rem;
   }
-  .h-eyebrow::before{content:'';width:2.5rem;height:1px;background:linear-gradient(90deg,var(--pink),transparent);}
-  .h-eyebrow::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);}
-
+  .h-eyebrow::before{content:'';display:block;width:3rem;height:1px;background:linear-gradient(90deg,var(--pink),transparent);}
+  .h-eyebrow::after{content:'';display:block;flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--pink),transparent);}
   .h-name{
-    font-family:'Cormorant Garamond',serif;font-weight:700;
-    font-size:clamp(2.5rem,5.5vw,4.8rem);
-    line-height:0.9;
-    color:var(--white);margin-bottom:0.8rem;
-    letter-spacing:-0.01em;
+    font-family:'Orbitron',monospace;font-weight:900;
+    font-size:clamp(2.2rem,5vw,4.2rem);
+    line-height:0.88;text-transform:uppercase;
+    letter-spacing:0.03em;color:var(--white);margin-bottom:0.6rem;
   }
-  .h-name .line-pink{
-    display:block;font-style:italic;
-    background:linear-gradient(90deg,var(--pink),var(--rose),var(--pink-soft));
+  .h-name .line2{
+    display:block;
+    background:linear-gradient(90deg,var(--pink),var(--white2),var(--pink));
     background-size:200% auto;
     -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-    animation:shimmer 5s linear infinite;
+    animation:shimmer 4s linear infinite;
   }
   @keyframes shimmer{to{background-position:200% center;}}
-
   .h-title{
-    display:inline-flex;align-items:center;gap:0.8rem;
-    font-family:'DM Mono',monospace;font-size:0.62rem;font-weight:500;
-    letter-spacing:0.14em;text-transform:uppercase;
-    color:var(--white);margin-bottom:2rem;
-    padding:0.65rem 1.4rem;
-    background:linear-gradient(90deg,rgba(255,45,120,0.1),rgba(255,179,198,0.05));
-    border:1px solid var(--pink);
-    box-shadow:0 0 20px rgba(255,45,120,0.15),inset 0 0 10px rgba(255,45,120,0.05);
+    font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;
+    letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--white);margin-bottom:2rem;padding:0.7rem 1.4rem;
+    background:rgba(255,45,120,0.08);border:1px solid var(--pink);display:inline-block;
+    box-shadow:0 0 18px rgba(255,45,120,0.25),inset 0 0 12px rgba(255,45,120,0.05);
+    text-shadow:0 0 12px rgba(255,45,120,0.5);
   }
-  .h-title::before{content:'⚙';font-size:0.9rem;animation:spin 8s linear infinite;display:inline-block;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-
-  .h-summary{font-size:0.78rem;line-height:2;color:var(--off);max-width:540px;margin-bottom:2.5rem;}
+  .h-summary{font-size:0.88rem;line-height:1.9;color:var(--gray2);max-width:560px;margin-bottom:2.5rem;}
 
   /* STATS */
   .stats-row{display:flex;gap:0;margin-bottom:2.5rem;border:1px solid var(--border);flex-wrap:wrap;}
-  .stat-box{
-    flex:1;min-width:90px;padding:1rem;text-align:center;
-    border-right:1px solid var(--border);transition:background 0.25s;
-  }
+  .stat-box{flex:1;min-width:80px;padding:1rem 0.8rem;text-align:center;border-right:1px solid var(--border);transition:background 0.25s;}
   .stat-box:last-child{border-right:none;}
-  .stat-box:hover{background:var(--rose-pale);}
-  .stat-n{
-    font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.05em;
-    background:linear-gradient(135deg,var(--pink),var(--rose));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-    display:block;line-height:1;
-  }
-  .stat-l{font-family:'DM Mono',monospace;font-size:0.45rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gray);margin-top:0.3rem;}
+  .stat-box:hover{background:var(--pink-pale);}
+  .stat-n{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,var(--pink),var(--white2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;}
+  .stat-l{font-family:'Share Tech Mono',monospace;font-size:0.5rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gray);margin-top:0.3rem;}
 
   /* BUTTONS */
   .btn-row{display:flex;gap:1rem;flex-wrap:wrap;}
   .btn-p{
     display:inline-flex;align-items:center;gap:0.6rem;
     background:linear-gradient(90deg,var(--pink2),var(--pink));
-    color:var(--white);font-family:'DM Mono',monospace;
-    font-size:0.6rem;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--white);font-family:'Share Tech Mono',monospace;
+    font-size:0.65rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;
     padding:0.8rem 2rem;border:none;cursor:none;
-    transition:all 0.25s;
-    box-shadow:0 0 24px var(--pink-glow);
-    clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+    transition:all 0.25s;box-shadow:0 0 20px rgba(255,45,120,0.4);
   }
-  .btn-p:hover{box-shadow:0 0 40px rgba(255,45,120,0.5);transform:translateY(-2px);}
+  .btn-p:hover{box-shadow:0 0 40px rgba(255,45,120,0.7);transform:translateY(-2px);}
   .btn-o{
     display:inline-flex;align-items:center;gap:0.6rem;
-    background:transparent;color:var(--rose);
-    font-family:'DM Mono',monospace;
-    font-size:0.6rem;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;
-    padding:0.8rem 2rem;border:1px solid var(--border);cursor:none;
-    transition:all 0.25s;
+    background:transparent;color:var(--white2);
+    font-family:'Share Tech Mono',monospace;
+    font-size:0.65rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;
+    padding:0.8rem 2rem;border:1px solid var(--border-w);cursor:none;transition:all 0.25s;
   }
-  .btn-o:hover{border-color:var(--pink);color:var(--white);background:rgba(255,45,120,0.08);}
+  .btn-o:hover{border-color:var(--pink);color:var(--pink);box-shadow:0 0 20px rgba(255,45,120,0.2);}
 
-  /* ══════════════════════════════════════════
-     PAGE HEADER
-  ══════════════════════════════════════════ */
-  .pg-wrap{padding:96px 3rem 5rem;max-width:1180px;margin:0 auto;}
-  .pg-header{margin-bottom:3.5rem;}
-  .pg-eyebrow{font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--pink);margin-bottom:0.6rem;}
-  .pg-title{
-    font-family:'Cormorant Garamond',serif;font-weight:700;
-    font-size:clamp(2rem,4vw,3.2rem);
-    color:var(--white);line-height:1;
-  }
-  .pg-title em{font-style:italic;background:linear-gradient(90deg,var(--pink),var(--rose));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-  .pg-rule{height:1px;background:linear-gradient(90deg,var(--pink),var(--rose),transparent);margin-top:1.2rem;box-shadow:0 0 10px rgba(255,45,120,0.3);}
+  /* PAGE SECTIONS */
+  .section-page{padding:100px 3rem 5rem;max-width:1200px;margin:0 auto;}
+  .pg-header{margin-bottom:4rem;}
+  .pg-num{font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--pink);margin-bottom:0.5rem;}
+  .pg-title{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(2rem,4vw,3.5rem);text-transform:uppercase;color:var(--white);line-height:1;}
+  .pg-title span{background:linear-gradient(90deg,var(--pink),var(--white2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .pg-line{height:1px;background:linear-gradient(90deg,var(--pink),var(--white2),transparent);margin-top:1rem;box-shadow:0 0 10px rgba(255,45,120,0.4);}
 
-  /* ══════════════════════════════════════════
-     SKILLS
-  ══════════════════════════════════════════ */
-  .skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;}
-  .skill-card{
-    background:var(--bg2);border:1px solid var(--border-w);
-    padding:1.5rem;position:relative;overflow:hidden;
-    transition:border-color 0.3s,transform 0.3s,box-shadow 0.3s;
-    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);
+  /* SKILLS */
+  .skills-cats{display:flex;flex-direction:column;gap:2.5rem;}
+  .cat-title{font-family:'Share Tech Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--white2);margin-bottom:1.2rem;display:flex;align-items:center;gap:1rem;}
+  .cat-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,240,245,0.15),transparent);}
+  .skill-pills{display:flex;flex-wrap:wrap;gap:0.6rem;}
+  .pill{
+    font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:0.08em;
+    padding:0.4rem 1rem;border:1px solid var(--border);color:var(--gray2);
+    background:var(--bg2);transition:all 0.2s;cursor:none;position:relative;overflow:hidden;
   }
-  .skill-card::before{
-    content:'';position:absolute;top:0;left:0;width:2px;height:0;
-    background:linear-gradient(to bottom,var(--pink),var(--rose));
-    transition:height 0.4s ease;
-  }
-  .skill-card:hover{border-color:var(--border);transform:translateY(-4px);box-shadow:0 8px 30px rgba(255,45,120,0.1);}
-  .skill-card:hover::before{height:100%;}
-  .skill-ico{font-size:1.4rem;margin-bottom:0.8rem;display:block;}
-  .skill-name{
-    font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:600;
-    color:var(--white);margin-bottom:0.4rem;
-  }
-  .skill-desc{font-size:0.62rem;line-height:1.8;color:var(--gray);letter-spacing:0.04em;}
+  .pill::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,45,120,0.15),rgba(255,240,245,0.05));opacity:0;transition:opacity 0.2s;}
+  .pill:hover{border-color:var(--pink);color:var(--pink);transform:translateY(-2px);}
+  .pill:hover::before{opacity:1;}
+  .pill.white:hover{border-color:var(--white2);color:var(--white2);}
 
-  /* ══════════════════════════════════════════
-     EXPERIENCE
-  ══════════════════════════════════════════ */
+  /* EXPERIENCE */
   .exp-tl{position:relative;padding-left:2.5rem;}
-  .exp-tl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--pink),var(--rose),transparent);}
+  .exp-tl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--pink),var(--white2),transparent);}
   .exp-item{position:relative;margin-bottom:3.5rem;}
-  .exp-dot{
-    position:absolute;left:-2.9rem;top:0.3rem;
-    width:12px;height:12px;
-    background:var(--pink);
-    clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
-    box-shadow:0 0 16px var(--pink);
-    animation:diamondPulse 3s ease-in-out infinite;
-  }
-  @keyframes diamondPulse{0%,100%{box-shadow:0 0 16px var(--pink);}50%{box-shadow:0 0 28px var(--pink),0 0 50px rgba(255,45,120,0.3);}}
-  .exp-period{font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--pink);margin-bottom:0.5rem;}
-  .exp-company{
-    font-family:'Cormorant Garamond',serif;font-size:clamp(1.4rem,2.5vw,2rem);
-    font-weight:700;color:var(--white);line-height:1;margin-bottom:0.3rem;
-  }
-  .exp-role{
-    display:inline-block;font-family:'DM Mono',monospace;font-size:0.55rem;
-    letter-spacing:0.14em;text-transform:uppercase;
-    color:var(--rose);padding:0.3rem 1rem;
-    background:rgba(255,179,198,0.06);
-    border-left:2px solid var(--pink);margin-bottom:1.2rem;
-  }
-  .exp-card{background:var(--bg2);border:1px solid var(--border-w);padding:1.5rem;transition:border-color 0.3s;}
-  .exp-card:hover{border-color:var(--border);}
+  .exp-dot{position:absolute;left:-2.85rem;top:0.25rem;width:14px;height:14px;background:var(--pink);border:3px solid var(--bg);box-shadow:0 0 20px var(--pink),0 0 40px rgba(255,45,120,0.4);animation:dotPulse 3s ease-in-out infinite;}
+  @keyframes dotPulse{0%,100%{box-shadow:0 0 20px var(--pink);}50%{box-shadow:0 0 30px var(--pink),0 0 60px rgba(255,45,120,0.5);}}
+  .exp-period{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--pink);margin-bottom:0.6rem;}
+  .exp-company{font-family:'Orbitron',monospace;font-size:clamp(1.2rem,2.5vw,1.8rem);font-weight:800;text-transform:uppercase;color:var(--white);line-height:1;margin-bottom:0.4rem;}
+  .exp-role-tag{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--white2);padding:0.35rem 1rem;background:rgba(255,240,245,0.05);border-left:3px solid var(--pink);margin-bottom:1.2rem;}
+  .exp-card{background:var(--bg2);border:1px solid var(--border);padding:1.8rem;transition:border-color 0.3s;}
+  .exp-card:hover{border-color:var(--pink);}
   .exp-ul{list-style:none;}
-  .exp-ul li{font-size:0.72rem;line-height:1.9;color:var(--off);padding-left:1.4rem;position:relative;margin-bottom:0.2rem;}
-  .exp-ul li::before{content:'◆';position:absolute;left:0;color:var(--pink);font-size:0.4rem;top:0.4rem;}
+  .exp-ul li{font-size:0.8rem;line-height:1.85;color:var(--gray2);padding-left:1.4rem;position:relative;margin-bottom:0.3rem;}
+  .exp-ul li::before{content:'⚡';position:absolute;left:0;color:var(--pink);font-size:0.6rem;top:0.25rem;}
 
   /* EDU */
-  .edu-section{margin-top:3.5rem;}
-  .edu-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:2rem;}
-  .edu-card{
-    background:var(--bg2);border:1px solid var(--border-w);
-    padding:1.5rem;position:relative;overflow:hidden;
-    transition:border-color 0.3s,box-shadow 0.3s;
-  }
-  .edu-card::after{
-    content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
-    background:linear-gradient(90deg,var(--pink),var(--rose));
-    transform:scaleX(0);transform-origin:left;transition:transform 0.4s;
-  }
-  .edu-card:hover{border-color:var(--border);box-shadow:0 0 24px rgba(255,45,120,0.08);}
+  .edu-section{margin-top:3rem;}
+  .edu-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2rem;}
+  .edu-card{background:var(--bg2);border:1px solid var(--border);padding:2rem;position:relative;overflow:hidden;transition:border-color 0.3s,box-shadow 0.3s;}
+  .edu-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--white2));transform:scaleX(0);transform-origin:left;transition:transform 0.4s;}
+  .edu-card:hover{border-color:var(--pink);box-shadow:0 0 30px rgba(255,45,120,0.1);}
   .edu-card:hover::after{transform:scaleX(1);}
-  .edu-year{font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--pink);margin-bottom:0.6rem;}
-  .edu-deg{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:600;color:var(--white);margin-bottom:0.3rem;line-height:1.3;}
-  .edu-inst{font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--rose);margin-bottom:0;}
+  .edu-year{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--pink);margin-bottom:0.8rem;}
+  .edu-deg{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:700;color:var(--white);text-transform:uppercase;margin-bottom:0.4rem;line-height:1.3;}
+  .edu-inst{font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--white2);}
 
-  /* ══════════════════════════════════════════
-     CONTACT
-  ══════════════════════════════════════════ */
+  /* CONTACT */
   .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;}
-  .c-items{display:flex;flex-direction:column;gap:0.9rem;}
-  .c-item{
-    display:flex;align-items:center;gap:1.2rem;
-    padding:1.1rem;background:var(--bg2);border:1px solid var(--border-w);
-    transition:border-color 0.25s,transform 0.25s,box-shadow 0.25s;
-  }
-  .c-item:hover{border-color:var(--pink);transform:translateX(6px);box-shadow:0 0 18px rgba(255,45,120,0.1);}
-  .c-ico{
-    width:40px;height:40px;flex-shrink:0;
-    background:linear-gradient(135deg,rgba(255,45,120,0.12),transparent);
-    border:1px solid var(--border);
-    display:flex;align-items:center;justify-content:center;font-size:1rem;
-  }
-  .c-lbl{font-family:'DM Mono',monospace;font-size:0.48rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--pink);margin-bottom:0.2rem;}
-  .c-val{font-size:0.75rem;color:var(--white);}
+  .c-items{display:flex;flex-direction:column;gap:1rem;}
+  .c-item{display:flex;align-items:center;gap:1.2rem;padding:1.2rem;background:var(--bg2);border:1px solid var(--border);transition:border-color 0.25s,transform 0.25s,box-shadow 0.25s;}
+  .c-item:hover{border-color:var(--pink);transform:translateX(6px);box-shadow:0 0 20px rgba(255,45,120,0.1);}
+  .c-ico{width:42px;height:42px;flex-shrink:0;background:linear-gradient(135deg,rgba(255,45,120,0.12),transparent);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .c-lbl{font-family:'Share Tech Mono',monospace;font-size:0.52rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--pink);margin-bottom:0.25rem;}
+  .c-val{font-size:0.8rem;color:var(--white);}
   .c-val a{color:var(--white);text-decoration:none;transition:color 0.2s;}
   .c-val a:hover{color:var(--pink);}
 
   /* REFERENCES */
-  .ref-section{}
-  .ref-title{
-    font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:700;
-    color:var(--white);margin-bottom:1.5rem;
-  }
-  .ref-title em{font-style:italic;background:linear-gradient(90deg,var(--pink),var(--rose));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .ref-title{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:800;text-transform:uppercase;color:var(--white);margin-bottom:1.5rem;line-height:1.2;}
+  .ref-title span{background:linear-gradient(90deg,var(--pink),var(--white2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
   .ref-cards{display:flex;flex-direction:column;gap:1rem;}
-  .ref-card{
-    background:var(--bg2);border:1px solid var(--border-w);
-    padding:1.3rem 1.5rem;
-    transition:border-color 0.25s,transform 0.25s;
-    position:relative;overflow:hidden;
-  }
-  .ref-card::before{
-    content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
-    background:linear-gradient(to bottom,var(--pink),var(--rose));
-    transform:scaleY(0);transition:transform 0.3s;
-  }
-  .ref-card:hover{border-color:var(--border);transform:translateX(4px);}
+  .ref-card{background:var(--bg2);border:1px solid var(--border);padding:1.3rem 1.5rem;transition:border-color 0.25s,transform 0.25s;position:relative;overflow:hidden;}
+  .ref-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(to bottom,var(--pink),var(--white2));transform:scaleY(0);transition:transform 0.3s;transform-origin:top;}
+  .ref-card:hover{border-color:var(--pink);transform:translateX(4px);}
   .ref-card:hover::before{transform:scaleY(1);}
-  .ref-name{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:600;color:var(--white);margin-bottom:0.2rem;}
-  .ref-role-txt{font-family:'DM Mono',monospace;font-size:0.52rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--rose);margin-bottom:0.5rem;}
-  .ref-phone{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--off);}
+  .ref-name{font-family:'Orbitron',monospace;font-size:0.85rem;font-weight:700;text-transform:uppercase;color:var(--white);margin-bottom:0.3rem;}
+  .ref-role-txt{font-family:'Share Tech Mono',monospace;font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--white2);margin-bottom:0.5rem;}
+  .ref-phone{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--gray2);}
 
-  /* ══════════════════════════════════════════
-     SUMMARY PAGE
-  ══════════════════════════════════════════ */
-  .summary-card{
-    background:var(--bg2);border:1px solid var(--border);
-    padding:2.5rem;margin-bottom:3rem;position:relative;overflow:hidden;
-  }
-  .summary-card::before{
-    content:'';position:absolute;top:0;left:0;right:0;height:2px;
-    background:linear-gradient(90deg,transparent,var(--pink),var(--rose),transparent);
-  }
-  .summary-text{font-size:0.82rem;line-height:2.1;color:var(--off);}
-  .summary-text em{color:var(--pink-soft);font-style:normal;}
+  /* SUMMARY */
+  .summary-card{background:var(--bg2);border:1px solid var(--border);padding:2.5rem;margin-bottom:3rem;position:relative;overflow:hidden;}
+  .summary-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--white2),transparent);}
+  .summary-text{font-size:0.88rem;line-height:2.1;color:var(--gray2);}
+  .summary-text strong{color:var(--pink);font-weight:600;}
 
-  /* ══════════════════════════════════════════
-     FOOTER
-  ══════════════════════════════════════════ */
-  .footer{
-    position:relative;z-index:1;
-    padding:1.8rem 3rem;border-top:1px solid var(--border-w);
-    display:flex;justify-content:space-between;align-items:center;
-    background:var(--bg);
-  }
-  .footer::before{
-    content:'';position:absolute;top:0;left:0;right:0;height:1px;
-    background:linear-gradient(90deg,transparent,var(--pink),var(--rose),var(--pink),transparent);opacity:0.4;
-  }
-  .f-brand{font-family:'Cormorant Garamond',serif;font-size:0.9rem;font-style:italic;font-weight:600;background:linear-gradient(90deg,var(--white),var(--rose));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-  .f-note{font-family:'DM Mono',monospace;font-size:0.48rem;letter-spacing:0.1em;color:var(--gray);opacity:0.5;}
+  /* STRENGTHS */
+  .str-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;margin-top:2rem;}
+  .str-card{background:var(--bg2);border:1px solid var(--border);padding:2rem;position:relative;overflow:hidden;transition:border-color 0.3s,box-shadow 0.3s,transform 0.3s;}
+  .str-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--white2));transform:scaleX(0);transform-origin:left;transition:transform 0.4s;}
+  .str-card:hover{border-color:var(--pink);box-shadow:0 8px 30px rgba(255,45,120,0.12);transform:translateY(-4px);}
+  .str-card:hover::before{transform:scaleX(1);}
+  .str-ico{font-size:1.6rem;margin-bottom:0.8rem;display:block;}
+  .str-name{font-family:'Orbitron',monospace;font-size:0.8rem;font-weight:700;text-transform:uppercase;color:var(--white);margin-bottom:0.5rem;letter-spacing:0.05em;}
+  .str-desc{font-size:0.75rem;line-height:1.85;color:var(--gray2);}
 
-  /* ANIMATIONS */
+  /* FOOTER */
+  .footer{position:relative;z-index:1;padding:2rem 3rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg);}
+  .footer::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--white2),var(--pink),transparent);opacity:0.5;}
+  .f-brand{font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:800;background:linear-gradient(90deg,var(--white),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .f-note{font-family:'Share Tech Mono',monospace;font-size:0.52rem;letter-spacing:0.1em;color:var(--gray);opacity:0.5;}
+
   @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
-  @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
   .fu{animation:fadeUp 0.7s ease both;}
-  .d1{animation-delay:0.1s;}.d2{animation-delay:0.25s;}.d3{animation-delay:0.4s;}.d4{animation-delay:0.55s;}.d5{animation-delay:0.7s;}
+  .d1{animation-delay:0.1s;}.d2{animation-delay:0.25s;}.d3{animation-delay:0.4s;}.d4{animation-delay:0.55s;}
 
-  ::-webkit-scrollbar{width:2px;}
+  ::-webkit-scrollbar{width:3px;}
   ::-webkit-scrollbar-track{background:var(--bg);}
-  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--pink),var(--rose));}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--pink),var(--white2));}
 
   @media(max-width:960px){
-    .home-inner,.contact-grid{grid-template-columns:1fr;}
-    .skills-grid,.edu-cards{grid-template-columns:1fr 1fr;}
-    .profile-frame{height:300px;}
-    nav,.home,.pg-wrap{padding-left:1.5rem;padding-right:1.5rem;}
+    .home-inner,.contact-grid,.str-grid{grid-template-columns:1fr;}
+    .edu-cards{grid-template-columns:1fr 1fr;}
+    .profile-frame{height:320px;}
+    nav,.home,.section-page{padding-left:1.5rem;padding-right:1.5rem;}
   }
   @media(max-width:600px){
-    .skills-grid,.edu-cards{grid-template-columns:1fr;}
-    .nav-btn{padding:0.4rem 0.5rem;font-size:0.5rem;}
-    .stats-row{flex-wrap:wrap;}
+    .nav-btn{padding:0.4rem 0.6rem;font-size:0.52rem;}
     .stat-box{min-width:45%;}
+    .edu-cards{grid-template-columns:1fr;}
   }
 `;
 
 /* ═══════════════════════════════════════════
-   AUTOMATION CANVAS
+   LIGHTNING STORM CANVAS — pink & white
 ═══════════════════════════════════════════ */
-function AutoCanvas() {
+function StormCanvas() {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
-    let animId, w, h;
-    let nodes = [], traces = [], pulses = [], gears = [];
+    let animId, w, h, bolts = [], particles = [];
 
-    const resize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    };
+    const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
 
-    class Node {
+    class Bolt {
       constructor() { this.reset(); }
       reset() {
-        this.x = Math.random() * w; this.y = Math.random() * h;
-        this.vx = (Math.random() - 0.5) * 0.25; this.vy = (Math.random() - 0.5) * 0.25;
-        this.r = Math.random() * 1.5 + 0.5;
-        this.pulse = Math.random() * Math.PI * 2;
-        this.type = Math.random() > 0.6 ? "pink" : "rose";
-      }
-      draw() {
-        this.x += this.vx; this.y += this.vy;
-        if (this.x < 0 || this.x > w) this.vx *= -1;
-        if (this.y < 0 || this.y > h) this.vy *= -1;
-        this.pulse += 0.015;
-        const g = (Math.sin(this.pulse) + 1) / 2;
-        const c = this.type === "pink" ? `rgba(255,45,120,` : `rgba(255,179,198,`;
-        ctx.beginPath(); ctx.arc(this.x, this.y, this.r + g, 0, Math.PI * 2);
-        ctx.fillStyle = c + (0.3 + g * 0.5) + ")"; ctx.fill();
-      }
-    }
-
-    class CircuitTrace {
-      constructor() { this.reset(); }
-      reset() {
-        this.x = Math.random() * w; this.y = Math.random() * h;
-        this.segs = [];
+        this.x = Math.random() * w; this.y = 0; this.segments = [];
+        this.life = 0; this.maxLife = 12 + Math.random() * 8;
+        this.color = Math.random() > 0.4 ? "#FF2D78" : "#fff0f5";
+        this.alpha = 0; this.width = Math.random() * 1.5 + 0.5;
         let cx = this.x, cy = this.y;
-        const len = 4 + Math.floor(Math.random() * 5);
-        for (let i = 0; i < len; i++) {
-          const dir = Math.floor(Math.random() * 4);
-          const d = 20 + Math.random() * 60;
-          let nx = cx, ny = cy;
-          if (dir === 0) nx += d;
-          else if (dir === 1) nx -= d;
-          else if (dir === 2) ny += d;
-          else ny -= d;
-          this.segs.push({ x1: cx, y1: cy, x2: nx, y2: ny });
+        const totalH = h * (0.3 + Math.random() * 0.5);
+        while (cy < totalH) {
+          const nx = cx + (Math.random() - 0.5) * 80;
+          const ny = cy + 20 + Math.random() * 30;
+          this.segments.push({ x1: cx, y1: cy, x2: nx, y2: ny });
+          if (Math.random() > 0.7) {
+            let bcx = nx, bcy = ny;
+            for (let i = 0; i < 3 + Math.random() * 4; i++) {
+              const bnx = bcx + (Math.random() - 0.5) * 60;
+              const bny = bcy + 15 + Math.random() * 25;
+              this.segments.push({ x1: bcx, y1: bcy, x2: bnx, y2: bny, branch: true });
+              bcx = bnx; bcy = bny;
+            }
+          }
           cx = nx; cy = ny;
         }
-        this.alpha = 0; this.life = 0;
-        this.maxLife = 80 + Math.random() * 60;
-        this.color = Math.random() > 0.5 ? "255,45,120" : "255,179,198";
       }
       draw() {
         this.life++;
-        this.alpha = this.life < 20 ? this.life / 20 : Math.max(0, 1 - (this.life - 20) / (this.maxLife - 20));
+        this.alpha = this.life < 3 ? this.life / 3 : Math.max(0, 1 - (this.life - 3) / (this.maxLife - 3));
         if (this.life > this.maxLife) { this.reset(); return; }
         ctx.save();
-        ctx.strokeStyle = `rgba(${this.color},${this.alpha * 0.4})`;
-        ctx.lineWidth = 1;
-        ctx.shadowColor = `rgba(${this.color},0.3)`;
-        ctx.shadowBlur = 6;
-        this.segs.forEach(s => {
+        this.segments.forEach(s => {
+          ctx.globalAlpha = s.branch ? this.alpha * 0.4 : this.alpha * 0.9;
+          ctx.lineWidth = s.branch ? this.width * 0.5 : this.width;
+          ctx.strokeStyle = this.color;
+          ctx.shadowColor = this.color;
+          ctx.shadowBlur = this.color === "#FF2D78" ? 16 : 10;
           ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(s.x2, s.y2, 2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${this.color},${this.alpha * 0.6})`; ctx.fill();
         });
         ctx.restore();
       }
     }
 
-    class DataPulse {
+    class Particle {
       constructor() { this.reset(); }
       reset() {
         this.x = Math.random() * w; this.y = Math.random() * h;
-        this.tx = Math.random() * w; this.ty = Math.random() * h;
-        this.progress = 0; this.speed = 0.008 + Math.random() * 0.012;
-        this.color = Math.random() > 0.5 ? "255,45,120" : "255,179,198";
+        this.vx = (Math.random() - 0.5) * 0.3; this.vy = (Math.random() - 0.5) * 0.3;
+        this.r = Math.random() * 1.2 + 0.3;
+        this.color = Math.random() > 0.5 ? "rgba(255,45,120," : "rgba(255,240,245,";
+        this.pulse = Math.random() * Math.PI * 2;
       }
       draw() {
-        this.progress += this.speed;
-        if (this.progress >= 1) { this.reset(); return; }
-        const x = this.x + (this.tx - this.x) * this.progress;
-        const y = this.y + (this.ty - this.y) * this.progress;
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${this.color},0.8)`;
-        ctx.shadowColor = `rgba(${this.color},0.6)`; ctx.shadowBlur = 10;
-        ctx.fill(); ctx.shadowBlur = 0;
-        ctx.strokeStyle = `rgba(${this.color},0.15)`; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(x, y); ctx.stroke();
-      }
-    }
-
-    class Gear {
-      constructor() { this.reset(); }
-      reset() {
-        this.x = Math.random() * w; this.y = Math.random() * h;
-        this.r = 20 + Math.random() * 40;
-        this.teeth = 8 + Math.floor(Math.random() * 6);
-        this.angle = Math.random() * Math.PI * 2;
-        this.speed = (Math.random() > 0.5 ? 1 : -1) * (0.002 + Math.random() * 0.003);
-        this.alpha = 0.04 + Math.random() * 0.06;
-      }
-      draw() {
-        this.angle += this.speed;
-        const toothH = this.r * 0.3;
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.angle);
-        ctx.strokeStyle = `rgba(255,45,120,${this.alpha})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let i = 0; i < this.teeth * 2; i++) {
-          const a = (i / (this.teeth * 2)) * Math.PI * 2;
-          const r = i % 2 === 0 ? this.r : this.r + toothH;
-          i === 0 ? ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        }
-        ctx.closePath(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, this.r * 0.3, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        this.x += this.vx; this.y += this.vy;
+        if (this.x < 0 || this.x > w) this.vx *= -1;
+        if (this.y < 0 || this.y > h) this.vy *= -1;
+        this.pulse += 0.02;
+        const g = (Math.sin(this.pulse) + 1) / 2;
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.r + g * 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = this.color + (0.3 + g * 0.4) + ")"; ctx.fill();
       }
     }
 
     const initAll = () => {
-      nodes = Array.from({ length: 50 }, () => new Node());
-      traces = Array.from({ length: 8 }, () => { const t = new CircuitTrace(); t.life = Math.floor(Math.random() * t.maxLife); return t; });
-      pulses = Array.from({ length: 12 }, () => { const p = new DataPulse(); p.progress = Math.random(); return p; });
-      gears = Array.from({ length: 5 }, () => new Gear());
+      particles = Array.from({ length: Math.min(60, Math.floor(w * h / 20000)) }, () => new Particle());
+      bolts = Array.from({ length: 6 }, () => { const b = new Bolt(); b.life = Math.floor(Math.random() * b.maxLife); return b; });
     };
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
-
-      // Subtle pink atmosphere
-      const atm = ctx.createRadialGradient(w * 0.8, h * 0.2, 0, w * 0.8, h * 0.2, w * 0.6);
-      atm.addColorStop(0, "rgba(255,45,120,0.04)");
-      atm.addColorStop(1, "transparent");
+      const t = Date.now();
+      // Pink atmosphere
+      const atm = ctx.createRadialGradient(w / 2, 0, 0, w / 2, h / 2, Math.max(w, h));
+      atm.addColorStop(0, "rgba(255,45,120,0.07)"); atm.addColorStop(1, "transparent");
       ctx.fillStyle = atm; ctx.fillRect(0, 0, w, h);
-
       // Grid
-      ctx.strokeStyle = "rgba(255,45,120,0.03)"; ctx.lineWidth = 1;
-      const gs = 60;
-      for (let x = 0; x < w + gs; x += gs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-      for (let y = 0; y < h + gs; y += gs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-
-      gears.forEach(g => g.draw());
-      traces.forEach(t => t.draw());
-      nodes.forEach(n => n.draw());
-
-      // Node connections
+      ctx.strokeStyle = "rgba(255,45,120,0.04)"; ctx.lineWidth = 1;
+      const gs = 70, off = (t * 0.008) % gs;
+      for (let x = off - gs; x < w + gs; x += gs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = off - gs; y < h + gs; y += gs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      // Glow orbs
+      for (let i = 0; i < 3; i++) {
+        const ox = w * (0.2 + i * 0.3) + Math.sin(t * 0.0003 + i) * 50;
+        const oy = h * 0.15 + Math.cos(t * 0.0002 + i) * 30;
+        const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, 180);
+        og.addColorStop(0, i % 2 === 0 ? "rgba(255,45,120,0.08)" : "rgba(255,240,245,0.04)");
+        og.addColorStop(1, "transparent");
+        ctx.fillStyle = og; ctx.fillRect(ox - 180, oy - 180, 360, 360);
+      }
+      // Binary streams
+      ctx.font = "9px 'Courier New'";
+      for (let i = 0; i < 5; i++) {
+        const sx = ((t * 0.018 * (i * 0.5 + 0.5)) % (w + 200)) - 100;
+        const sy = h * 0.1 * (i + 1);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,45,120,0.07)" : "rgba(255,240,245,0.04)";
+        const str = "01001011010010110";
+        for (let c = 0; c < str.length; c++) ctx.fillText(str[c], sx + c * 12, sy);
+      }
+      particles.forEach(p => p.draw());
       ctx.lineWidth = 0.5;
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
           const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 100) {
-            ctx.strokeStyle = `rgba(255,45,120,${(1 - d / 100) * 0.12})`;
-            ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
+          if (d < 120) {
+            ctx.strokeStyle = `rgba(255,45,120,${(1 - d / 120) * 0.15})`;
+            ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.stroke();
           }
         }
       }
-
-      pulses.forEach(p => p.draw());
+      bolts.forEach(b => b.draw());
       animId = requestAnimationFrame(draw);
     };
 
@@ -587,7 +419,7 @@ function AutoCanvas() {
     window.addEventListener("resize", () => { resize(); initAll(); });
     return () => cancelAnimationFrame(animId);
   }, []);
-  return <canvas ref={ref} id="auto-canvas" />;
+  return <canvas ref={ref} id="storm-canvas" />;
 }
 
 /* ═══════════════════════════════════════════
@@ -613,50 +445,43 @@ function HomePage({ onNav, img, fileRef, handleFile }) {
   return (
     <div className="home page">
       <div className="home-inner">
-        {/* PROFILE */}
         <div className="profile-wrap fu">
-          <div className="avail-badge"><span className="avail-dot" /> Available for Opportunities</div>
+          <div className="avail-badge"><span className="avail-dot" /> Available Now</div>
           <div className="profile-frame" onClick={() => fileRef.current.click()}>
             {img ? (<>
               <img src={img} alt="Charity Kgole" className="p-img" />
+              <div className="p-overlay" />
               <div className="p-name-overlay">
-                <div className="p-name">Charity Shadi Kgole</div>
+                <div className="p-name">Charity Shadi<br />Kgole</div>
                 <div className="p-role">Process Operator · Electrical Assistant</div>
               </div>
             </>) : (
               <div className="p-empty">
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <circle cx="24" cy="18" r="11" stroke="#FF2D78" strokeWidth="1.5" />
-                  <path d="M4 44c0-11.046 8.954-20 20-20s20 8.954 20 20" stroke="#FF2D78" strokeWidth="1.5" strokeLinecap="round" />
+                <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+                  <circle cx="22" cy="17" r="10" stroke="#FF2D78" strokeWidth="2" />
+                  <path d="M4 40c0-9.941 8.059-18 18-18s18 8.059 18 18" stroke="#FF2D78" strokeWidth="2" strokeLinecap="round" />
                 </svg>
                 <span>Click to upload photo</span>
               </div>
             )}
-            <div className="corner-cut" />
+            <div className="corner-tr" /><div className="corner-bl" />
           </div>
           <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
         </div>
-
-        {/* TEXT */}
         <div>
           <div className="h-eyebrow fu d1">Process Operator · Electrical Assistant</div>
           <h1 className="h-name fu d2">
-            Charity<br />
-            <span className="line-pink">Shadi</span><br />
-            Kgole
+            Charity<br /><span className="line2">Shadi</span><br />Kgole
           </h1>
           <div className="h-title fu d2">Industrial Professional · Mapela, Limpopo 🇿🇦</div>
           <p className="h-summary fu d3">
-            Dedicated Process Operator and Electrical Assistant with hands-on experience in
-            plant operations, equipment monitoring, and electrical maintenance. Known for strong
-            problem-solving skills, reliability, and performance in high-pressure industrial environments.
+            Dedicated Process Operator and Electrical Assistant with hands-on experience in plant operations,
+            equipment monitoring, and electrical maintenance. Known for strong problem-solving skills,
+            reliability, and performance in high-pressure industrial environments.
           </p>
           <div className="stats-row fu d3">
             {[["7+", "Years Exp."], ["2", "Industries"], ["CPR", "Plant Ops"], ["Dual", "Qualified"]].map(([n, l], i) => (
-              <div key={i} className="stat-box">
-                <span className="stat-n">{n}</span>
-                <div className="stat-l">{l}</div>
-              </div>
+              <div key={i} className="stat-box"><span className="stat-n">{n}</span><div className="stat-l">{l}</div></div>
             ))}
           </div>
           <div className="btn-row fu d4">
@@ -670,33 +495,73 @@ function HomePage({ onNav, img, fileRef, handleFile }) {
 }
 
 /* ═══════════════════════════════════════════
+   ABOUT
+═══════════════════════════════════════════ */
+function AboutPage() {
+  const strengths = [
+    { ico: "⚙️", name: "Plant Commissioning", desc: "Directly involved in commissioning the CPR plant — rare and valuable hands-on industrial experience." },
+    { ico: "⚡", name: "Dual Qualification", desc: "Qualified in both Process Operations and Electrical Maintenance across two major industries." },
+    { ico: "🛡️", name: "Safety-First Mindset", desc: "Consistent compliance with safety standards and hazard identification across all roles." },
+    { ico: "🔍", name: "Fault Diagnosis", desc: "Proven ability to diagnose and resolve both process and electrical faults under high pressure." },
+  ];
+  return (
+    <div className="section-page page">
+      <div className="pg-header">
+        <div className="pg-num">// 01 — ABOUT</div>
+        <h2 className="pg-title">Professional <span>Summary</span></h2>
+        <div className="pg-line" />
+      </div>
+      <div className="summary-card fu">
+        <p className="summary-text">
+          Dedicated <strong>Process Operator</strong> and <strong>Electrical Assistant</strong> with hands-on experience in plant operations, equipment monitoring, and electrical maintenance. Experienced in supporting plant commissioning — including the <strong>Coarse Particle Recovery (CPR) plant system</strong> — maintaining operational logs, and ensuring safe and efficient production processes.
+          <br /><br />
+          With over <strong>7 years of industrial experience</strong> spanning process operations at Letona Holdings and electrical maintenance at Ledimo Manyaka Engineering, Charity brings a disciplined, solutions-driven approach to every challenge on the plant floor.
+          <br /><br />
+          Known for <strong>strong problem-solving skills</strong>, reliability, and the ability to work effectively in high-pressure industrial environments — with a consistent track record of maintaining safety standards and keeping operations running smoothly.
+        </p>
+      </div>
+      <div className="pg-header" style={{ marginBottom: "2rem" }}>
+        <div className="pg-num">// Key Strengths</div>
+        <h3 className="pg-title" style={{ fontSize: "1.8rem" }}>What Sets <span>Me Apart</span></h3>
+        <div className="pg-line" />
+      </div>
+      <div className="str-grid">
+        {strengths.map((s, i) => (
+          <div key={i} className="str-card fu" style={{ animationDelay: `${i * 0.1}s` }}>
+            <span className="str-ico">{s.ico}</span>
+            <div className="str-name">{s.name}</div>
+            <div className="str-desc">{s.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
    SKILLS
 ═══════════════════════════════════════════ */
 function SkillsPage() {
-  const skills = [
-    { ico: "⚙️", name: "Plant Operations", desc: "Operating and monitoring plant equipment including pumps, dense media, and flotation cells to ensure smooth production." },
-    { ico: "⚡", name: "Electrical Maintenance", desc: "Inspection, installation, diagnosis and repair of electrical components and systems in industrial environments." },
-    { ico: "📊", name: "Equipment Monitoring", desc: "Continuous monitoring of plant performance, identifying deviations and ensuring optimal production efficiency." },
-    { ico: "🛡️", name: "Safety & Hazard ID", desc: "Identifying operational risks and hazards, enforcing compliance with safety standards and procedures." },
-    { ico: "🔧", name: "Preventative Maintenance", desc: "Maintaining work areas and equipment to preventative maintenance standards, reducing downtime." },
-    { ico: "🔄", name: "Process Flow", desc: "Deep understanding of process flow systems including CPR plant commissioning and operational support." },
-    { ico: "🧩", name: "Problem Solving", desc: "Diagnosing and resolving equipment faults and operational issues quickly in high-pressure environments." },
-    { ico: "🤝", name: "Team Collaboration", desc: "Effective teamwork with maintenance teams, technicians, and supervisors across all levels." },
-    { ico: "📋", name: "Operational Records", desc: "Maintaining accurate plant logs, operational records, and documentation in line with standards." },
+  const cats = [
+    { label: "Plant & Process Operations", pills: ["Plant Operations", "Process Flow Understanding", "CPR Plant Commissioning", "Equipment Monitoring", "Pump Operations", "Dense Media Equipment", "Flotation Cells", "Production Efficiency"] },
+    { label: "Electrical & Maintenance", pills: ["Electrical Maintenance", "Fault Diagnosis", "Component Installation", "Inspection & Testing", "Preventative Maintenance", "Equipment Repair", "Electrical Safety"], white: true },
+    { label: "Safety & Operations", pills: ["Safety & Hazard Identification", "Risk Assessment", "Compliance", "Operational Logs", "Record Keeping", "Safety Standards", "Preventative Protocols"] },
+    { label: "Soft Skills", pills: ["Problem Solving", "Team Collaboration", "Communication", "Reliability", "High-Pressure Performance", "Attention to Detail"], white: true },
   ];
   return (
-    <div className="pg-wrap page">
+    <div className="section-page page">
       <div className="pg-header">
-        <div className="pg-eyebrow">// 02 — Skills</div>
-        <h2 className="pg-title">Core <em>Competencies</em></h2>
-        <div className="pg-rule" />
+        <div className="pg-num">// 02 — SKILLS</div>
+        <h2 className="pg-title">Key <span>Skills</span></h2>
+        <div className="pg-line" />
       </div>
-      <div className="skills-grid">
-        {skills.map((s, i) => (
-          <div key={i} className="skill-card fu" style={{ animationDelay: `${i * 0.07}s` }}>
-            <span className="skill-ico">{s.ico}</span>
-            <div className="skill-name">{s.name}</div>
-            <div className="skill-desc">{s.desc}</div>
+      <div className="skills-cats">
+        {cats.map((c, i) => (
+          <div key={i} className="fu" style={{ animationDelay: `${i * 0.1}s` }}>
+            <div className="cat-title">{c.label}</div>
+            <div className="skill-pills">
+              {c.pills.map((p, j) => <span key={j} className={`pill${c.white ? " white" : ""}`}>{p}</span>)}
+            </div>
           </div>
         ))}
       </div>
@@ -709,52 +574,20 @@ function SkillsPage() {
 ═══════════════════════════════════════════ */
 function ExperiencePage() {
   const jobs = [
-    {
-      period: "2022 – 2024",
-      company: "Letona Holdings",
-      role: "Process Operator",
-      points: [
-        "Assisted in commissioning the Coarse Particle Recovery (CPR) plant system",
-        "Operated and monitored plant equipment to ensure smooth production",
-        "Supported maintenance teams during equipment breakdowns and troubleshooting",
-        "Identified operational risks and hazards to maintain plant safety",
-        "Ensured compliance with operational procedures and safety standards",
-      ],
-    },
-    {
-      period: "Plant Training",
-      company: "Cadet Process Learner",
-      role: "Plant Operations Training",
-      points: [
-        "Maintained accurate plant logs and operational records",
-        "Operated pumps, dense media equipment, and flotation cells",
-        "Assisted in monitoring plant performance and production efficiency",
-        "Maintained work areas in line with safety and preventative maintenance standards",
-      ],
-    },
-    {
-      period: "2017 – 2021",
-      company: "Ledimo Manyaka Engineering",
-      role: "Electrical Assistant",
-      points: [
-        "Assisted with inspection, installation, and maintenance of electrical components",
-        "Diagnosed and resolved electrical faults",
-        "Supported electrical technicians during repairs and installations",
-        "Maintained clean and safe working environments in compliance with safety regulations",
-      ],
-    },
+    { period: "2022 – 2024", company: "Letona Holdings", role: "Process Operator", points: ["Assisted in commissioning the Coarse Particle Recovery (CPR) plant system", "Operated and monitored plant equipment to ensure smooth production", "Supported maintenance teams during equipment breakdowns and troubleshooting", "Identified operational risks and hazards to maintain plant safety", "Ensured compliance with operational procedures and safety standards"] },
+    { period: "Plant Training", company: "Cadet Process Learner", role: "Plant Operations Training", points: ["Maintained accurate plant logs and operational records", "Operated pumps, dense media equipment, and flotation cells", "Assisted in monitoring plant performance and production efficiency", "Maintained work areas in line with safety and preventative maintenance standards"] },
+    { period: "2017 – 2021", company: "Ledimo Manyaka Engineering", role: "Electrical Assistant", points: ["Assisted with inspection, installation, and maintenance of electrical components", "Diagnosed and resolved electrical faults", "Supported electrical technicians during repairs and installations", "Maintained clean and safe working environments in compliance with safety regulations"] },
+    { period: "", company: "Anglo Platinum Mine", role: "Industrial Worker", points: ["Worked within one of South Africa's leading platinum mining operations", "Adhered to strict health, safety and environmental standards on site", "Collaborated with teams in a high-pressure industrial mining environment", "Supported operational activities in line with Anglo Platinum procedures"] },
   ];
   const edu = [
-    { year: "2015", deg: "Electrical Engineering", inst: "Central Johannesburg College" },
-    { year: "2000 – 2014", deg: "Electrical Engineering", inst: "Better Best College" },
-    { year: "2013", deg: "National Senior Certificate", inst: "Langalibalale Secondary School" },
+    { year: "2015 – 2017", deg: "Electrical Engineering", inst: "Central Johannesburg College" },
   ];
   return (
-    <div className="pg-wrap page">
+    <div className="section-page page">
       <div className="pg-header">
-        <div className="pg-eyebrow">// 03 — Experience</div>
-        <h2 className="pg-title">Work <em>History</em></h2>
-        <div className="pg-rule" />
+        <div className="pg-num">// 03 — EXPERIENCE</div>
+        <h2 className="pg-title">Work <span>History</span></h2>
+        <div className="pg-line" />
       </div>
       <div className="exp-tl">
         {jobs.map((j, i) => (
@@ -762,18 +595,16 @@ function ExperiencePage() {
             <div className="exp-dot" />
             <div className="exp-period">{j.period}</div>
             <div className="exp-company">{j.company}</div>
-            <div className="exp-role">{j.role}</div>
-            <div className="exp-card">
-              <ul className="exp-ul">{j.points.map((p, pi) => <li key={pi}>{p}</li>)}</ul>
-            </div>
+            <div className="exp-role-tag">{j.role}</div>
+            <div className="exp-card"><ul className="exp-ul">{j.points.map((p, pi) => <li key={pi}>{p}</li>)}</ul></div>
           </div>
         ))}
       </div>
       <div className="edu-section">
         <div className="pg-header" style={{ marginBottom: "2rem" }}>
-          <div className="pg-eyebrow">// Education</div>
-          <h3 className="pg-title" style={{ fontSize: "1.8rem" }}>Academic <em>Background</em></h3>
-          <div className="pg-rule" />
+          <div className="pg-num">// Education</div>
+          <h3 className="pg-title" style={{ fontSize: "1.8rem" }}>Academic <span>Background</span></h3>
+          <div className="pg-line" />
         </div>
         <div className="edu-cards">
           {edu.map((e, i) => (
@@ -803,11 +634,11 @@ function ContactPage() {
     { name: "April Lekalakakala", role: "Electrical Foreman", phone: "079 424 7961" },
   ];
   return (
-    <div className="pg-wrap page">
+    <div className="section-page page">
       <div className="pg-header">
-        <div className="pg-eyebrow">// 04 — Contact</div>
-        <h2 className="pg-title">Get In <em>Touch</em></h2>
-        <div className="pg-rule" />
+        <div className="pg-num">// 04 — CONTACT</div>
+        <h2 className="pg-title">Get In <span>Touch</span></h2>
+        <div className="pg-line" />
       </div>
       <div className="contact-grid">
         <div>
@@ -815,18 +646,13 @@ function ContactPage() {
             {contacts.map((c, i) => (
               <div key={i} className="c-item fu" style={{ animationDelay: `${i * 0.1}s` }}>
                 <div className="c-ico">{c.ico}</div>
-                <div>
-                  <div className="c-lbl">{c.lbl}</div>
-                  <div className="c-val">
-                    {c.href ? <a href={c.href}>{c.val}</a> : c.val}
-                  </div>
-                </div>
+                <div><div className="c-lbl">{c.lbl}</div><div className="c-val">{c.href ? <a href={c.href}>{c.val}</a> : c.val}</div></div>
               </div>
             ))}
           </div>
         </div>
-        <div className="ref-section fu d2">
-          <div className="ref-title">Professional <em>References</em></div>
+        <div className="fu d2">
+          <div className="ref-title">Professional <span>References</span></div>
           <div className="ref-cards">
             {refs.map((r, i) => (
               <div key={i} className="ref-card">
@@ -837,57 +663,6 @@ function ContactPage() {
             ))}
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════
-   ABOUT
-═══════════════════════════════════════════ */
-function AboutPage() {
-  return (
-    <div className="pg-wrap page">
-      <div className="pg-header">
-        <div className="pg-eyebrow">// 01 — About</div>
-        <h2 className="pg-title">Professional <em>Summary</em></h2>
-        <div className="pg-rule" />
-      </div>
-      <div className="summary-card fu">
-        <p className="summary-text">
-          Dedicated <em>Process Operator</em> and <em>Electrical Assistant</em> with hands-on experience
-          in plant operations, equipment monitoring, and electrical maintenance. Experienced in supporting
-          plant commissioning — including the <em>Coarse Particle Recovery (CPR) plant system</em> —
-          maintaining operational logs, and ensuring safe and efficient production processes.
-          <br /><br />
-          With over <em>7 years of industrial experience</em> spanning both process operations at
-          Letona Holdings and electrical maintenance at Ledimo Manyaka Engineering, Charity brings
-          a disciplined, solutions-driven approach to every challenge on the plant floor.
-          <br /><br />
-          Known for <em>strong problem-solving skills</em>, reliability, and the ability to work
-          effectively in high-pressure industrial environments — with a consistent track record of
-          maintaining safety standards, supporting maintenance teams, and keeping operations running
-          smoothly.
-        </p>
-      </div>
-      <div className="pg-header" style={{ marginBottom: "2rem" }}>
-        <div className="pg-eyebrow">// Key Strengths</div>
-        <h3 className="pg-title" style={{ fontSize: "1.8rem" }}>What Sets <em>Me Apart</em></h3>
-        <div className="pg-rule" />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: "1rem" }}>
-        {[
-          ["⚙️", "Plant Commissioning Experience", "Directly involved in commissioning the CPR plant — rare hands-on experience."],
-          ["⚡", "Dual Industrial Qualification", "Qualified in both Process Operations and Electrical Maintenance."],
-          ["🛡️", "Safety-First Mindset", "Consistent compliance with safety standards across all roles and environments."],
-          ["🔍", "Fault Diagnosis Skills", "Proven ability to diagnose and resolve both process and electrical faults under pressure."],
-        ].map(([ico, title, desc], i) => (
-          <div key={i} className="skill-card fu" style={{ animationDelay: `${i * 0.1}s` }}>
-            <span className="skill-ico">{ico}</span>
-            <div className="skill-name">{title}</div>
-            <div className="skill-desc">{desc}</div>
-          </div>
-        ))}
       </div>
     </div>
   );
@@ -913,26 +688,21 @@ export default function App() {
   return (
     <>
       <style>{G}</style>
-      <AutoCanvas />
+      <StormCanvas />
       <Cursor />
-
       <nav>
-        <div className="nav-logo">Charity S. Kgole</div>
+        <div className="nav-logo">CSK · Portfolio</div>
         <div className="nav-links">
           {pages.map(p => (
-            <button key={p} className={`nav-btn${page === p ? " active" : ""}`} onClick={() => setPage(p)}>
-              {p}
-            </button>
+            <button key={p} className={`nav-btn${page === p ? " active" : ""}`} onClick={() => setPage(p)}>{p}</button>
           ))}
         </div>
       </nav>
-
       {page === "home" && <HomePage onNav={setPage} img={img} fileRef={fileRef} handleFile={handleFile} />}
       {page === "about" && <AboutPage />}
       {page === "skills" && <SkillsPage />}
       {page === "experience" && <ExperiencePage />}
       {page === "contact" && <ContactPage />}
-
       <footer className="footer">
         <div className="f-brand">Charity Shadi Kgole</div>
         <div className="f-note">Process Operator · Electrical Assistant · Mapela, Limpopo · 2025</div>
